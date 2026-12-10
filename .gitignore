@@ -1,0 +1,28 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local databases
+*.db
+*.sqlite3
+
+# Langflow local data
+.langflow/
+
+# IDE and OS
+.vscode/
+.DS_Store
+
+# Logs
+*.log
+
+.env.example
