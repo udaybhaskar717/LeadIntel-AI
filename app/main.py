@@ -12,32 +12,38 @@ settings = get_settings()
 configure_logging()
 logger = structlog.get_logger(__name__)
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    logger.info("Starting application lifespan",
-                service=settings.app_name,
-                version=settings.app_version,
-                environment=settings.environment)
+    logger.info(
+        "Starting application lifespan",
+        service=settings.app_name,
+        version=settings.app_version,
+        environment=settings.environment,
+    )
 
     try:
         yield
     finally:
-        logger.info("Ending application lifespan",
-                    service=settings.app_name,
-                    version=settings.app_version,
-                    environment=settings.environment)
+        logger.info(
+            "Ending application lifespan",
+            service=settings.app_name,
+            version=settings.app_version,
+            environment=settings.environment,
+        )
+
+
 def create_app() -> FastAPI:
 
-    application  = FastAPI(
+    application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
         lifespan=lifespan,
-        debug = settings.debug
+        debug=settings.debug,
     )
 
     application.include_router(api_router, prefix=settings.api_v1_prefix)
     return application
 
+
 app = create_app()
-
-
