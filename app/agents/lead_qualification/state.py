@@ -5,13 +5,14 @@ from langgraph.graph.message import add_messages
 
 from app.domain.leads.entities import Lead
 from app.domain.leads.rules import QualificationResult, QualificationRules
-
+from app.agents.lead_qualification.schemas import LeadExtraction
 
 class AgentState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
     lead: Lead
     rules: QualificationRules
     qualification_result: QualificationResult | None
+    extracted_information: LeadExtraction | None
 
 
 def create_initial_state(lead: Lead, rules: QualificationRules) -> AgentState:
@@ -19,5 +20,6 @@ def create_initial_state(lead: Lead, rules: QualificationRules) -> AgentState:
         "messages": [],
         "lead": lead,
         "rules": rules,
-        "qualification_result": None,
+        "qualification_result": None, 
+        "extracted_information": None,
     }
