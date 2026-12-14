@@ -1,30 +1,27 @@
+import json
 from collections.abc import Sequence
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import (
-    BaseMessage,
-    HumanMessage,
-    SystemMessage
-)
-
-import json
-
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 from app.agents.lead_qualification.prompts import LEAD_EXTRACTION_SYSTEM_PROMPT
 from app.agents.lead_qualification.schemas import LeadExtraction
 
+
 class ExtractionError(RuntimeError):
     """Exception raised for errors in lead information extraction."""
 
+
 class LeadExtractor:
+    def __init__(self, model: BaseChatModel) -> None:
 
-    def __init__(self, model: BaseChatModel)->None:
+        self.structured_model = model.with_structured_output(
+            LeadExtraction, method="function_calling"
+        )
 
-        self.structured_model = model.with_structured_output(LeadExtraction,method = "function_calling")
+    def extract(self, messages: Sequence[BaseMessage]) -> LeadExtraction:
 
-    def extract(self,messages: Sequence[BaseMessage])-> LeadExtraction:
-
-        if not messages or not isinstance(messages[-1],HumanMessage):
+        if not messages or not isinstance(messages[-1], HumanMessage):
             raise ValueError("Extraction requires a latest customer message")
 
         conversation_history = [
@@ -41,9 +38,7 @@ class LeadExtractor:
         }
 
         prompt_messages = [
-            SystemMessage(
-                content=LEAD_EXTRACTION_SYSTEM_PROMPT
-            ),
+            SystemMessage(content=LEAD_EXTRACTION_SYSTEM_PROMPT),
             HumanMessage(
                 content=json.dumps(
                     extraction_input,
@@ -59,7 +54,5 @@ class LeadExtractor:
             raise ExtractionError("Failed to extract lead information") from exec
 
         if not isinstance(result, LeadExtraction):
-            raise ExtractionError(
-                "Unexpected extraction output"
-            )
+            raise ExtractionError("Unexpected extraction output")
         return result

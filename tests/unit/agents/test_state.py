@@ -46,10 +46,12 @@ def test_initial_state(
         "lead",
         "rules",
         "qualification_result",
+        "extracted_information",
     }
 
     assert state["lead"] == lead
     assert state["rules"] == rules
+    assert state["extracted_information"] is None
 
 
 def test_initial_messages_are_empty(
