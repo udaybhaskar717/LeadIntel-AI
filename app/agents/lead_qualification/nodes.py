@@ -1,21 +1,13 @@
 from datetime import UTC, datetime
-import structlog
 
-from langchain_core.messages import AIMessage
+import structlog
+from langchain_core.messages import AIMessage, HumanMessage
 
 from app.agents.lead_qualification.extractor import LeadExtractor
-from app.agents.lead_qualification.schemas import LeadExtraction
-from app.agents.lead_qualification.state import AgentState
-from app.domain.leads.entities import Lead
-from app.domain.leads.rules import (
-    QualificationResult,
-    qualify_lead,
+from app.agents.lead_qualification.responder import (
+    LeadResponder,
+    ResponseGenerationError,
 )
-
-
-
-from langchain_core.messages import HumanMessage, AIMessage
-
 from app.agents.lead_qualification.schemas import (
     ConversationMessage,
     LeadExtraction,
@@ -23,11 +15,12 @@ from app.agents.lead_qualification.schemas import (
     QualificationContext,
     ResponseContext,
 )
-
+from app.agents.lead_qualification.state import AgentState
+from app.domain.leads.entities import Lead
 from app.domain.leads.enums import QualificationStatus
-from app.agents.lead_qualification.responder import (
-    LeadResponder,
-    ResponseGenerationError,
+from app.domain.leads.rules import (
+    QualificationResult,
+    qualify_lead,
 )
 
 logger = structlog.get_logger(__name__)

@@ -3,13 +3,12 @@ from typing import Annotated, TypedDict
 from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
 
-from app.agents.lead_qualification.schemas import LeadExtraction
-from app.domain.leads.entities import Lead
-from app.domain.leads.rules import QualificationResult, QualificationRules
 from app.agents.lead_qualification.schemas import (
     LeadExtraction,
     ResponseContext,
 )
+from app.domain.leads.entities import Lead
+from app.domain.leads.rules import QualificationResult, QualificationRules
 
 
 class AgentState(TypedDict):

@@ -15,14 +15,14 @@ from app.agents.lead_qualification.memory import (
 from app.agents.lead_qualification.responder import (
     LeadResponder,
 )
+from app.agents.lead_qualification.schemas import ResponseContext
 from app.agents.lead_qualification.state import (
     create_initial_state,
 )
 from app.core.llm import create_chat_model
 from app.domain.leads.entities import Lead
-from app.domain.leads.enums import LeadSource
+from app.domain.leads.enums import LeadSource, QualificationStatus
 from app.domain.leads.rules import QualificationRules
-
 
 # Initialize dependencies
 
@@ -78,9 +78,6 @@ config = {
         "thread_id": str(uuid4())
     }
 }
-
-
-from app.domain.leads.enums import QualificationStatus
 
 
 conversation = [
@@ -245,11 +242,6 @@ print(
 
 
 print("\nALL CONVERSATION ASSERTIONS PASSED")
-
-
-from app.agents.lead_qualification.schemas import (
-    ResponseContext,
-)
 
 
 snapshot = graph.get_state(config)

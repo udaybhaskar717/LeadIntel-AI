@@ -1,19 +1,16 @@
 from decimal import Decimal
 
+from app.agents.lead_qualification.responder import (
+    LeadResponder,
+)
 from app.agents.lead_qualification.schemas import (
     ConversationMessage,
     LeadInformation,
     QualificationContext,
     ResponseContext,
 )
-from app.domain.leads.enums import QualificationStatus
-
 from app.core.llm import create_chat_model
-
-from app.agents.lead_qualification.responder import (
-    LeadResponder,
-)
-
+from app.domain.leads.enums import QualificationStatus
 
 context = ResponseContext(
     conversation_history=[

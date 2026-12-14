@@ -14,7 +14,6 @@ from app.domain.leads.rules import (
     qualify_lead,
 )
 
-
 extractor = Mock(spec=LeadExtractor)
 
 nodes = LeadQualificationNodes(extractor=extractor)
