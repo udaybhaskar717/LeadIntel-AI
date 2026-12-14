@@ -1,3 +1,4 @@
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
@@ -9,6 +10,7 @@ from app.agents.lead_qualification.state import AgentState
 
 def build_lead_qualification_graph(
     extractor: LeadExtractor,
+    checkpointer: BaseCheckpointSaver | None = None,
 ) -> CompiledStateGraph:
 
     nodes = LeadQualificationNodes(extractor)
@@ -76,4 +78,4 @@ def build_lead_qualification_graph(
 
     builder.add_edge("unqualified_response", END)
 
-    return builder.compile()
+    return builder.compile(checkpointer=checkpointer)
