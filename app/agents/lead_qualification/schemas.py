@@ -2,24 +2,24 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+
 class LeadExtraction(BaseModel):
-    model_config = ConfigDict(extra = "forbid")
+    model_config = ConfigDict(extra="forbid")
 
     requirement: str | None = Field(
-        default= None,
-        description= ("Property requirement explicity stated"
-                      "by the customer"),    
+        default=None,
+        description=("Property requirement explicity statedby the customer"),
     )
 
     budget: Decimal | None = Field(
-        default= None,
+        default=None,
         ge=0,
-        description= (
+        description=(
             "customer budget expressed as an absolute"
             "numeric amount. Convert lakhs into crores"
             "into their numeric equivalents"
-        )
-        )
+        ),
+    )
 
     currency: str | None = Field(
         default=None,
@@ -31,18 +31,15 @@ class LeadExtraction(BaseModel):
     )
 
     location: str | None = Field(
-        default= None,
-        description= (
-            "Preferred property location."
-        )
+        default=None, description=("Preferred property location.")
     )
 
     timeline_days: int | None = Field(
         default=None,
-        ge = 0,
+        ge=0,
         description=(
             "Expected purchase timeline in days"
             "Use 7 days per week and approximateky"
             " 30 days per month"
-        )
+        ),
     )

@@ -1,10 +1,9 @@
 from langchain_core.messages import HumanMessage
 
-from app.core.llm import create_chat_model
 from app.agents.lead_qualification.extractor import (
     LeadExtractor,
 )
-
+from app.core.llm import create_chat_model
 
 model = create_chat_model()
 
