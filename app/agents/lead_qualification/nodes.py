@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+import structlog
 
 from langchain_core.messages import AIMessage
 
@@ -12,9 +13,32 @@ from app.domain.leads.rules import (
 )
 
 
+
+from langchain_core.messages import HumanMessage, AIMessage
+
+from app.agents.lead_qualification.schemas import (
+    ConversationMessage,
+    LeadExtraction,
+    LeadInformation,
+    QualificationContext,
+    ResponseContext,
+)
+
+from app.domain.leads.enums import QualificationStatus
+from app.agents.lead_qualification.responder import (
+    LeadResponder,
+    ResponseGenerationError,
+)
+
+logger = structlog.get_logger(__name__)
+
+
 class LeadQualificationNodes:
-    def __init__(self, extractor: LeadExtractor) -> None:
+    def __init__(
+        self, extractor: LeadExtractor, responder: LeadResponder | None = None
+    ) -> None:
         self.extractor = extractor
+        self.responder = responder
 
     def extract_information(self, state: AgentState) -> dict[str, LeadExtraction]:
 
@@ -95,3 +119,178 @@ class LeadQualificationNodes:
         )
 
         return {"messages": [AIMessage(content=response)]}
+
+    def prepare_response_context(self,state: AgentState,) -> dict[str, ResponseContext]:
+        messages = state["messages"]
+        lead = state["lead"]
+        result = state["qualification_result"]
+
+        # Validate required state
+
+        if result is None:
+            raise ValueError("Qualification result is missing")
+
+        if not messages:
+            raise ValueError("Conversation messages are missing")
+
+        if not isinstance(messages[-1], HumanMessage):
+            raise ValueError("Latest message must be a customer message")
+
+        current_message = messages[-1].content
+
+        if not isinstance(current_message, str):
+            raise ValueError("Expected a text customer message")
+
+        # Prepare conversation history
+
+        conversation_history: list[ConversationMessage] = []
+
+        for message in messages[:-1]:
+
+            if not isinstance(message.content, str):
+                raise ValueError("Expected text conversation history")
+
+            if isinstance(message, HumanMessage):
+                conversation_history.append(
+                    ConversationMessage(
+                        role="human",
+                        content=message.content,
+                    )
+                )
+
+            elif isinstance(message, AIMessage):
+                conversation_history.append(
+                    ConversationMessage(
+                        role="ai",
+                        content=message.content,
+                    )
+                )
+
+            else:
+                raise ValueError("Unsupported conversation message type")
+
+        # Prepare customer-facing lead information
+
+        lead_information = LeadInformation(
+            requirement=lead.requirement,
+            budget=lead.budget,
+            currency=lead.currency,
+            location=lead.location,
+            timeline_days=lead.timeline_days,
+        )
+
+        # Prepare qualification context
+
+        qualification = QualificationContext.model_validate(
+            {
+                "status": result.status,
+                "missing_fields": result.missing_fields,
+                "reasons": result.reasons,
+            }
+        )
+
+        # Select a maximum of two missing fields
+
+        fields_to_ask = (
+            qualification.missing_fields[:2]
+            if result.status == QualificationStatus.PENDING
+            else []
+        )
+
+        # Construct response context
+
+        context = ResponseContext(
+            conversation_history=conversation_history,
+            current_message=current_message,
+            lead_information=lead_information,
+            qualification=qualification,
+            fields_to_ask=fields_to_ask,
+        )
+
+        return {"response_context": context}
+    def _generate_fallback_response(
+        self,
+        context: ResponseContext,
+    ) -> AIMessage:
+
+        status = context.qualification.status
+
+        if status == QualificationStatus.PENDING:
+
+            question_mapping = {
+                "requirement": (
+                    "What type of property are you looking for?"
+                ),
+                "budget": "What is your budget?",
+                "currency": "Which currency is your budget in?",
+                "location": "Which location do you prefer?",
+                "timeline_days": (
+                    "When are you planning to purchase the property?"
+                ),
+            }
+
+            questions = [
+                question_mapping[field]
+                for field in context.fields_to_ask
+            ]
+
+            response = (
+                " ".join(questions)
+                or "Could you clarify your property requirements?"
+            )
+
+        elif status == QualificationStatus.QUALIFIED:
+
+            response = (
+                "Thank you for sharing your requirements. "
+                "Your requirements match our current "
+                "qualification criteria."
+            )
+
+        elif status == QualificationStatus.UNQUALIFIED:
+
+            response = (
+                "Thank you for sharing your requirements. "
+                "Unfortunately, your current requirements "
+                "do not match our qualification criteria."
+            )
+
+        else:
+            raise ValueError(
+                f"Unsupported qualification status: {status}"
+            )
+
+        return AIMessage(content=response)
+
+    def generate_response(
+        self,
+        state: AgentState,
+    ) -> dict[str, list[AIMessage]]:
+
+        context = state["response_context"]
+
+        if context is None:
+            raise ValueError("Response context is missing")
+
+        if self.responder is None:
+            raise ValueError("Lead responder is not configured")
+
+        try:
+
+            response = self.responder.generate(context)
+
+        except ResponseGenerationError:
+
+            logger.warning(
+                "response_generation_failed",
+                qualification_status=(
+                    context.qualification.status.value
+                ),
+                fallback_used=True,
+            )
+
+            response = self._generate_fallback_response(
+                context
+            )
+
+        return {"messages": [response]}

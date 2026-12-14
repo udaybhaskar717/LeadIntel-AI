@@ -12,7 +12,17 @@ from app.agents.lead_qualification.graph import (
 from app.agents.lead_qualification.memory import (
     create_checkpointer,
 )
-from app.agents.lead_qualification.schemas import LeadExtraction
+from app.agents.lead_qualification.responder import (
+    LeadResponder,
+    ResponseGenerationError,
+)
+from app.agents.lead_qualification.schemas import (
+    ConversationMessage,
+    LeadExtraction,
+    LeadInformation,
+    QualificationContext,
+    ResponseContext,
+)
 from app.agents.lead_qualification.state import (
     create_initial_state,
 )
@@ -30,14 +40,6 @@ from app.domain.leads.rules import (
 @pytest.fixture
 def extractor():
     return Mock(spec=LeadExtractor)
-
-
-@pytest.fixture
-def graph(extractor):
-    return build_lead_qualification_graph(
-        extractor=extractor,
-        checkpointer=create_checkpointer(),
-    )
 
 
 @pytest.fixture
@@ -478,12 +480,24 @@ def test_checkpoint_deserialization(graph, extractor, lead, rules, config):
 
     assert restored["messages"] == result["messages"]
 
+    context = restored["response_context"]
+    assert isinstance(context, ResponseContext)
+    assert isinstance(context.lead_information, LeadInformation)
+    assert isinstance(context.qualification, QualificationContext)
+    assert isinstance(context.lead_information.budget, Decimal)
+    assert isinstance(context.qualification.status, QualificationStatus)
+    assert all(
+        isinstance(message, ConversationMessage)
+        for message in context.conversation_history
+    )
 
-def test_checkpointer_lifecycle(extractor, lead, rules, config):
+
+def test_checkpointer_lifecycle(extractor, responder, lead, rules, config):
     checkpointer = create_checkpointer()
 
     graph_a = build_lead_qualification_graph(
         extractor=extractor,
+        responder=responder,
         checkpointer=checkpointer,
     )
 
@@ -501,6 +515,7 @@ def test_checkpointer_lifecycle(extractor, lead, rules, config):
     # New graph, same checkpointer
     graph_b = build_lead_qualification_graph(
         extractor=extractor,
+        responder=responder,
         checkpointer=checkpointer,
     )
 
@@ -512,9 +527,366 @@ def test_checkpointer_lifecycle(extractor, lead, rules, config):
     # New graph, new checkpointer
     graph_c = build_lead_qualification_graph(
         extractor=extractor,
+        responder=responder,
         checkpointer=create_checkpointer(),
     )
 
     empty_snapshot = graph_c.get_state(config)
 
     assert empty_snapshot.values == {}
+
+
+@pytest.fixture
+def responder() -> Mock:
+
+    mock_responder = Mock(spec=LeadResponder)
+
+    mock_responder.generate.side_effect = (
+        lambda context: AIMessage(
+            content="Thank you for sharing your requirements."
+        )
+    )
+
+    return mock_responder
+
+
+@pytest.fixture
+def graph(
+    extractor: Mock,
+    responder: Mock,
+):
+    return build_lead_qualification_graph(
+        extractor=extractor,
+        responder=responder,
+        checkpointer=create_checkpointer(),
+    )
+
+
+def test_response_context_refreshed_every_turn(
+    extractor: Mock,
+    responder: Mock,
+) -> None:
+
+    checkpointer = create_checkpointer()
+
+    graph = build_lead_qualification_graph(
+        extractor=extractor,
+        responder=responder,
+        checkpointer=checkpointer,
+    )
+
+    lead = Lead(
+        business_id=uuid4(),
+        customer_id=uuid4(),
+        source=LeadSource.WEBSITE,
+    )
+
+    rules = QualificationRules(
+        minimum_budget=Decimal("5000000"),
+        currency="INR",
+        supported_locations=[
+            "Whitefield",
+            "Sarjapur",
+        ],
+        maximum_timeline_days=90,
+    )
+
+    state = create_initial_state(
+        lead=lead,
+        rules=rules,
+    )
+
+    config = {
+        "configurable": {
+            "thread_id": str(uuid4())
+        }
+    }
+
+    extractor.extract.side_effect = [
+        LeadExtraction(
+            requirement="3 BHK apartment",
+            budget=Decimal("8500000"),
+            currency="INR",
+            location="Whitefield",
+            timeline_days=60,
+        ),
+        LeadExtraction(
+            budget=Decimal("3000000"),
+        ),
+    ]
+
+    # Turn 1
+
+    state["messages"] = [
+        HumanMessage(
+            content=(
+                "I want a 3 BHK apartment in Whitefield "
+                "for ₹85 lakhs within two months."
+            )
+        )
+    ]
+
+    first_result = graph.invoke(
+        state,
+        config=config,
+    )
+
+    first_context = first_result["response_context"]
+
+    assert first_context.lead_information.budget == (
+        Decimal("8500000")
+    )
+
+    assert first_context.qualification.status == (
+        QualificationStatus.QUALIFIED
+    )
+
+    # Turn 2
+
+    second_result = graph.invoke(
+        {
+            "messages": [
+                HumanMessage(
+                    content=(
+                        "Actually, my budget is ₹30 lakhs."
+                    )
+                )
+            ]
+        },
+        config=config,
+    )
+
+    second_context = second_result["response_context"]
+
+    assert second_context.lead_information.budget == (
+        Decimal("3000000")
+    )
+
+    assert second_context.qualification.status == (
+        QualificationStatus.UNQUALIFIED
+    )
+
+    assert second_context.qualification.reasons == [
+        "budget_below_minimum"
+    ]
+
+    assert second_context.lead_information.location == (
+        "Whitefield"
+    )
+
+    assert second_context.current_message == (
+        "Actually, my budget is ₹30 lakhs."
+    )
+
+    assert len(second_context.conversation_history) == 2
+
+    # Verify the responder received fresh context.
+
+    first_call_context = (
+        responder.generate.call_args_list[0].args[0]
+    )
+
+    second_call_context = (
+        responder.generate.call_args_list[1].args[0]
+    )
+
+    assert first_call_context == first_context
+
+    assert second_call_context == second_context
+
+    assert responder.generate.call_count == 2
+
+    # Ensure the previous context was not mutated.
+
+    assert first_context.lead_information.budget == (
+        Decimal("8500000")
+    )
+
+    assert first_context.qualification.status == (
+        QualificationStatus.QUALIFIED
+    )
+
+    # Verify checkpoint restoration.
+
+    snapshot = graph.get_state(config)
+
+    restored_context = snapshot.values["response_context"]
+
+    assert isinstance(
+        restored_context,
+        ResponseContext,
+    )
+
+    assert restored_context == second_context
+
+    assert len(restored_context.conversation_history) == 2
+
+    assert isinstance(
+        restored_context.conversation_history[0],
+        ConversationMessage,
+    )
+
+
+def test_fallback_response_retained_in_memory(
+    extractor: Mock,
+    responder: Mock,
+) -> None:
+
+    graph = build_lead_qualification_graph(
+        extractor=extractor,
+        responder=responder,
+        checkpointer=create_checkpointer(),
+    )
+
+    lead = Lead(
+        business_id=uuid4(),
+        customer_id=uuid4(),
+        source=LeadSource.WEBSITE,
+    )
+
+    rules = QualificationRules(
+        minimum_budget=Decimal("5000000"),
+        currency="INR",
+        supported_locations=[
+            "Whitefield",
+            "Sarjapur",
+        ],
+        maximum_timeline_days=90,
+    )
+
+    state = create_initial_state(
+        lead=lead,
+        rules=rules,
+    )
+
+    config = {
+        "configurable": {
+            "thread_id": str(uuid4())
+        }
+    }
+
+    extractor.extract.side_effect = [
+        LeadExtraction(
+            budget=Decimal("8500000"),
+            currency="INR",
+        ),
+        LeadExtraction(
+            requirement="3 BHK apartment",
+            location="Whitefield",
+        ),
+    ]
+
+    responder.generate.side_effect = [
+        ResponseGenerationError(
+            "Temporary model failure"
+        ),
+        AIMessage(
+            content=(
+                "When are you planning to purchase "
+                "the property?"
+            )
+        ),
+    ]
+
+    # Turn 1: response generation fails.
+
+    state["messages"] = [
+        HumanMessage(
+            content="My budget is ₹85 lakhs."
+        )
+    ]
+
+    first_result = graph.invoke(
+        state,
+        config=config,
+    )
+
+    fallback_message = first_result["messages"][-1]
+
+    assert isinstance(fallback_message, AIMessage)
+
+    assert "type of property" in fallback_message.content
+
+    assert "location" in fallback_message.content
+
+    assert len(first_result["messages"]) == 2
+
+    # Verify fallback was checkpointed.
+
+    first_snapshot = graph.get_state(config)
+
+    assert (
+        first_snapshot.values["messages"][-1].content
+        == fallback_message.content
+    )
+
+    # Turn 2: response generation recovers.
+
+    second_result = graph.invoke(
+        {
+            "messages": [
+                HumanMessage(
+                    content=(
+                        "3 BHK apartment in Whitefield."
+                    )
+                )
+            ]
+        },
+        config=config,
+    )
+
+    assert len(second_result["messages"]) == 4
+
+    assert second_result["lead"].budget == Decimal(
+        "8500000"
+    )
+
+    assert second_result["lead"].requirement == (
+        "3 BHK apartment"
+    )
+
+    assert second_result["lead"].location == (
+        "Whitefield"
+    )
+
+    assert second_result["qualification_result"].status == (
+        QualificationStatus.PENDING
+    )
+
+    context = second_result["response_context"]
+
+    assert context.fields_to_ask == [
+        "timeline_days"
+    ]
+
+    assert len(context.conversation_history) == 2
+
+    assert context.conversation_history[1].role == "ai"
+
+    assert (
+        context.conversation_history[1].content
+        == fallback_message.content
+    )
+
+    # Verify extraction also received fallback history.
+
+    extraction_messages = (
+        extractor.extract.call_args_list[1].args[0]
+    )
+
+    assert len(extraction_messages) == 3
+
+    assert (
+        extraction_messages[1].content
+        == fallback_message.content
+    )
+
+    # Verify normal response generation recovered.
+
+    assert second_result["messages"][-1].content == (
+        "When are you planning to purchase the property?"
+    )
+
+    assert responder.generate.call_count == 2
+
+

@@ -2,18 +2,30 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from app.agents.lead_qualification.extractor import LeadExtractor
-from app.agents.lead_qualification.nodes import LeadQualificationNodes
-from app.agents.lead_qualification.routing import route_qualification
-from app.agents.lead_qualification.state import AgentState
+from app.agents.lead_qualification.extractor import (
+    LeadExtractor,
+)
+from app.agents.lead_qualification.nodes import (
+    LeadQualificationNodes,
+)
+from app.agents.lead_qualification.responder import (
+    LeadResponder,
+)
+from app.agents.lead_qualification.state import (
+    AgentState,
+)
 
 
 def build_lead_qualification_graph(
     extractor: LeadExtractor,
+    responder: LeadResponder,
     checkpointer: BaseCheckpointSaver | None = None,
 ) -> CompiledStateGraph:
 
-    nodes = LeadQualificationNodes(extractor)
+    nodes = LeadQualificationNodes(
+        extractor=extractor,
+        responder=responder,
+    )
 
     builder = StateGraph(AgentState)
 
@@ -35,23 +47,21 @@ def build_lead_qualification_graph(
     )
 
     builder.add_node(
-        "ask_missing_information",
-        nodes.ask_missing_information,
+        "prepare_response_context",
+        nodes.prepare_response_context,
     )
 
     builder.add_node(
-        "qualified_response",
-        nodes.qualified_response,
+        "generate_response",
+        nodes.generate_response,
     )
 
-    builder.add_node(
-        "unqualified_response",
-        nodes.unqualified_response,
+    # Register edges
+
+    builder.add_edge(
+        START,
+        "extract_information",
     )
-
-    # Sequential edges
-
-    builder.add_edge(START, "extract_information")
 
     builder.add_edge(
         "extract_information",
@@ -63,19 +73,21 @@ def build_lead_qualification_graph(
         "evaluate_qualification",
     )
 
-    # Conditional edges
-
-    builder.add_conditional_edges(
+    builder.add_edge(
         "evaluate_qualification",
-        route_qualification,
+        "prepare_response_context",
     )
 
-    # Terminal edges
+    builder.add_edge(
+        "prepare_response_context",
+        "generate_response",
+    )
 
-    builder.add_edge("ask_missing_information", END)
+    builder.add_edge(
+        "generate_response",
+        END,
+    )
 
-    builder.add_edge("qualified_response", END)
-
-    builder.add_edge("unqualified_response", END)
-
-    return builder.compile(checkpointer=checkpointer)
+    return builder.compile(
+        checkpointer=checkpointer,
+    )

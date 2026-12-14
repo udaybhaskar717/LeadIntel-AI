@@ -9,18 +9,33 @@ from app.domain.leads.enums import (
     QualificationStatus,
 )
 from app.domain.leads.rules import QualificationResult, QualificationRules
+from app.agents.lead_qualification.schemas import (
+    ConversationMessage,
+    LeadExtraction,
+    LeadInformation,
+    QualificationContext,
+    ResponseContext,
+)
+
 
 
 def create_checkpointer() -> InMemorySaver:
+
     serializer = JsonPlusSerializer(
         allowed_msgpack_modules=[
             Lead,
             LeadSource,
             LeadStatus,
             QualificationStatus,
-            QualificationResult,
             QualificationRules,
+            QualificationResult,
             LeadExtraction,
-        ]
+            ConversationMessage,
+            LeadInformation,
+            QualificationContext,
+            ResponseContext,
+        ],
+        pickle_fallback=False,
     )
+
     return InMemorySaver(serde=serializer)
