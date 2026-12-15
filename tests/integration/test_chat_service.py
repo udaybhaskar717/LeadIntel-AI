@@ -461,6 +461,9 @@ def test_response_contract(
         "conversation_id",
         "message",
         "qualification_status",
+        "lead_information",
+        "missing_fields",
+        "qualification_reasons",
     }
 
     assert payload["conversation_id"] == str(response.conversation_id)
@@ -468,3 +471,13 @@ def test_response_contract(
     assert payload["qualification_status"] == "qualified"
 
     assert isinstance(payload["message"], str)
+
+    assert payload["lead_information"] == {
+        "requirement": "3 BHK apartment",
+        "budget": "8500000",
+        "currency": "INR",
+        "location": "Whitefield",
+        "timeline_days": 60,
+    }
+    assert payload["missing_fields"] == []
+    assert payload["qualification_reasons"] == []

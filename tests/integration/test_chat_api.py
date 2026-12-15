@@ -127,7 +127,19 @@ def test_create_conversation(client, extractor):
         "conversation_id",
         "message",
         "qualification_status",
+        "lead_information",
+        "missing_fields",
+        "qualification_reasons",
     }
+    assert payload["lead_information"] == {
+        "requirement": None,
+        "budget": "8500000",
+        "currency": "INR",
+        "location": None,
+        "timeline_days": None,
+    }
+    assert payload["missing_fields"] == ["requirement", "location", "timeline_days"]
+    assert payload["qualification_reasons"] == []
 
 
 def test_multi_turn_conversation(
@@ -184,6 +196,21 @@ def test_multi_turn_conversation(
 
     assert third.json()["qualification_status"] == "qualified"
 
+    assert second.json()["lead_information"] == {
+        "requirement": "3 BHK apartment",
+        "budget": "8500000",
+        "currency": "INR",
+        "location": "Whitefield",
+        "timeline_days": None,
+    }
+    assert second.json()["missing_fields"] == ["timeline_days"]
+    assert third.json()["lead_information"] == {
+        **second.json()["lead_information"],
+        "timeline_days": 60,
+    }
+    assert third.json()["missing_fields"] == []
+    assert third.json()["qualification_reasons"] == []
+
     assert responder.generate.call_count == 2
 
 
@@ -238,6 +265,14 @@ def test_budget_correction(
     assert second.json()["qualification_status"] == "unqualified"
 
     assert third.json()["qualification_status"] == "qualified"
+
+    assert first.json()["lead_information"]["budget"] == "8500000"
+    assert second.json()["lead_information"]["budget"] == "3000000"
+    assert third.json()["lead_information"]["budget"] == "7000000"
+    assert second.json()["lead_information"]["location"] == "Whitefield"
+    assert second.json()["missing_fields"] == []
+    assert second.json()["qualification_reasons"] == ["budget_below_minimum"]
+    assert third.json()["qualification_reasons"] == []
 
     assert "below" in second.json()["message"].lower()
 

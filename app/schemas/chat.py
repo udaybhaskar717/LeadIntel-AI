@@ -2,6 +2,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.agents.lead_qualification.schemas import LeadInformation
 from app.domain.leads.enums import QualificationStatus
 
 
@@ -45,3 +46,7 @@ class ChatResponse(BaseModel):
     qualification_status: QualificationStatus = Field(
         description="Current lead qualification status.",
     )
+
+    lead_information: LeadInformation
+    missing_fields: list[str] = Field(default_factory=list)
+    qualification_reasons: list[str] = Field(default_factory=list)

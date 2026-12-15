@@ -5,6 +5,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agents.lead_qualification.extractor import ExtractionError
+from app.agents.lead_qualification.schemas import LeadInformation
 from app.agents.lead_qualification.state import create_initial_state
 from app.domain.leads.entities import Lead
 from app.domain.leads.enums import LeadSource
@@ -102,8 +103,18 @@ class ChatService:
         if qualification_result is None:
             raise RuntimeError("Qualification result is missing")
 
+        lead = result["lead"]
         return ChatResponse(
             conversation_id=conversation_id,
             message=latest_message.content,
             qualification_status=qualification_result.status,
+            lead_information=LeadInformation(
+                requirement=lead.requirement,
+                budget=lead.budget,
+                currency=lead.currency,
+                location=lead.location,
+                timeline_days=lead.timeline_days,
+            ),
+            missing_fields=qualification_result.missing_fields,
+            qualification_reasons=qualification_result.reasons,
         )
