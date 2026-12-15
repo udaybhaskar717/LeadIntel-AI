@@ -652,17 +652,8 @@ def test_response_context_refreshed_every_turn(
 
     assert len(second_context.conversation_history) == 2
 
-    # Verify the responder received fresh context.
-
-    first_call_context = responder.generate.call_args_list[0].args[0]
-
-    second_call_context = responder.generate.call_args_list[1].args[0]
-
-    assert first_call_context == first_context
-
-    assert second_call_context == second_context
-
-    assert responder.generate.call_count == 2
+    # Completed qualification responses do not invoke the responder.
+    responder.generate.assert_not_called()
 
     # Ensure the previous context was not mutated.
 

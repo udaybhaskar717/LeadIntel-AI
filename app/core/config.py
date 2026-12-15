@@ -1,7 +1,9 @@
+from decimal import Decimal
 from functools import lru_cache
 from typing import Literal
+from uuid import UUID
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +26,14 @@ class Settings(BaseSettings):
 
     openai_api_key: SecretStr | None = None
     openai_model: str = "gpt-4o-mini"
+
+    business_id: UUID = UUID("00000000-0000-4000-8000-000000000001")
+    minimum_budget: Decimal = Field(default=Decimal("5000000"), ge=0)
+    business_currency: str = Field(default="INR", pattern=r"^[A-Z]{3}$")
+    supported_locations: list[str] = Field(
+        default_factory=lambda: ["Whitefield", "Sarjapur"]
+    )
+    maximum_timeline_days: int = Field(default=90, ge=0)
 
 
 @lru_cache

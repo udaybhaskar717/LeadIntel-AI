@@ -139,17 +139,19 @@ def test_graph_pending_qualification(
 
 
 @pytest.mark.parametrize(
-    ("budget", "expected_status", "expected_reasons"),
+    ("budget", "expected_status", "expected_reasons", "expected_text"),
     [
         (
             Decimal("8500000"),
             QualificationStatus.QUALIFIED,
             [],
+            "your requirements meet our initial qualification criteria.",
         ),
         (
             Decimal("3000000"),
             QualificationStatus.UNQUALIFIED,
             ["budget_below_minimum"],
+            "Your current budget is below our minimum qualification criterion.",
         ),
     ],
 )
@@ -157,6 +159,7 @@ def test_graph_completed_qualification(
     budget: Decimal,
     expected_status: QualificationStatus,
     expected_reasons: list[str],
+    expected_text: str,
     extractor: Mock,
     responder: Mock,
     state: AgentState,
@@ -165,10 +168,6 @@ def test_graph_completed_qualification(
     state["messages"] = [HumanMessage(content="I have shared my requirements.")]
 
     extractor.extract.return_value = complete_extraction(budget=budget)
-
-    expected_response = AIMessage(content="Thank you for sharing your requirements.")
-
-    responder.generate.return_value = expected_response
 
     graph = build_lead_qualification_graph(
         extractor=extractor,
@@ -196,9 +195,9 @@ def test_graph_completed_qualification(
 
     assert len(result["messages"]) == 2
 
-    assert result["messages"][-1].content == expected_response.content
+    assert expected_text in result["messages"][-1].content
 
-    responder.generate.assert_called_once_with(context)
+    responder.generate.assert_not_called()
 
 
 def test_graph_preserves_existing_information(
@@ -224,8 +223,6 @@ def test_graph_preserves_existing_information(
 
     extractor.extract.return_value = LeadExtraction()
 
-    responder.generate.return_value = AIMessage(content="You are welcome!")
-
     graph = build_lead_qualification_graph(
         extractor=extractor,
         responder=responder,
@@ -241,7 +238,11 @@ def test_graph_preserves_existing_information(
 
     assert len(result["messages"]) == 2
 
-    assert result["messages"][-1].content == ("You are welcome!")
+    assert (
+        "your requirements meet our initial qualification criteria."
+        in result["messages"][-1].content
+    )
+    responder.generate.assert_not_called()
 
 
 def test_graph_extraction_failure(

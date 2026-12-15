@@ -330,11 +330,11 @@ def test_generate_response_pending_fallback(
     [
         (
             Decimal("8500000"),
-            "Your requirements match our current",
+            "your requirements meet our initial qualification criteria.",
         ),
         (
             Decimal("3000000"),
-            "do not match our qualification criteria",
+            "Your current budget is below our minimum qualification criterion.",
         ),
     ],
 )
@@ -353,8 +353,6 @@ def test_generate_response_completed_fallback(
 
     prepare_context(nodes, state)
 
-    responder.generate.side_effect = ResponseGenerationError("Model unavailable")
-
     output = nodes.generate_response(state)
 
     response = output["messages"][0].content
@@ -366,6 +364,44 @@ def test_generate_response_completed_fallback(
     assert "?" not in response
 
     assert "available properties" not in response.lower()
+    responder.generate.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("reasons", "expected_explanations"),
+    [
+        (["budget_below_minimum"], ["Your current budget is below our minimum"]),
+        (["currency_mismatch"], ["Your budget currency does not match"]),
+        (["unsupported_location"], ["Your preferred location is outside"]),
+        (["timeline_exceeds_limit"], ["Your purchase timeline is outside"]),
+        (
+            ["unsupported_location", "budget_below_minimum", "unknown_reason"],
+            ["Your preferred location is outside", "Your current budget is below"],
+        ),
+        ([], []),
+        (["unknown_reason"], []),
+    ],
+)
+def test_unqualified_response_explains_known_reasons(
+    reasons: list[str],
+    expected_explanations: list[str],
+    nodes: LeadQualificationNodes,
+    state: AgentState,
+) -> None:
+    complete_lead(state, budget=Decimal("3000000"))
+    prepare_context(nodes, state)
+    context = state["response_context"]
+    assert context is not None
+    context.qualification.reasons = reasons
+
+    content = nodes.generate_response(state)["messages"][0].content
+    assert isinstance(content, str)
+    assert "do not currently meet our initial qualification criteria." in content
+    assert "we can reassess your qualification." in content
+    for explanation in expected_explanations:
+        assert explanation in content
+    assert "unknown_reason" not in content
+    assert "  " not in content
 
 
 def test_generate_response_missing_context(

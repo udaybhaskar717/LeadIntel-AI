@@ -144,8 +144,8 @@ def test_qualified_lead_workflow(
 
     response = str(result["messages"][-1].content)
 
-    assert "match our current" in response
-    assert "do not match" not in response
+    assert "meet our initial qualification criteria" in response
+    assert "do not currently meet" not in response
 
     extractor.extract.assert_called_once()
 
@@ -189,7 +189,7 @@ def test_unqualified_lead_workflow(
     assert len(result["messages"]) == 2
     assert isinstance(result["messages"][-1], AIMessage)
 
-    assert "do not match" in str(result["messages"][-1].content)
+    assert "do not currently meet" in str(result["messages"][-1].content)
 
     extractor.extract.assert_called_once()
 
