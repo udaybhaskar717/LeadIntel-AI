@@ -12,6 +12,10 @@ from app.agents.lead_qualification.extractor import (
 from app.agents.lead_qualification.graph import (
     build_lead_qualification_graph,
 )
+from app.agents.lead_qualification.responder import (
+    LeadResponder,
+    ResponseGenerationError,
+)
 from app.agents.lead_qualification.schemas import LeadExtraction
 from app.agents.lead_qualification.state import (
     AgentState,
@@ -25,6 +29,13 @@ from app.domain.leads.rules import QualificationRules
 @pytest.fixture
 def extractor() -> Mock:
     return Mock(spec=LeadExtractor)
+
+
+@pytest.fixture
+def responder() -> Mock:
+    mock_responder = Mock(spec=LeadResponder)
+    mock_responder.generate.side_effect = ResponseGenerationError("Model unavailable")
+    return mock_responder
 
 
 @pytest.fixture
@@ -48,6 +59,7 @@ def state() -> AgentState:
 
 def test_pending_lead_workflow(
     extractor: Mock,
+    responder: Mock,
     state: AgentState,
 ) -> None:
 
@@ -58,7 +70,7 @@ def test_pending_lead_workflow(
 
     state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
-    graph = build_lead_qualification_graph(extractor)
+    graph = build_lead_qualification_graph(extractor, responder)
 
     result = graph.invoke(state)
 
@@ -84,13 +96,14 @@ def test_pending_lead_workflow(
 
     assert "property" in response
     assert "location" in response
-    assert "purchase" in response
+    assert response.count("?") == 2
 
     extractor.extract.assert_called_once()
 
 
 def test_qualified_lead_workflow(
     extractor: Mock,
+    responder: Mock,
     state: AgentState,
 ) -> None:
 
@@ -112,7 +125,7 @@ def test_qualified_lead_workflow(
         )
     ]
 
-    graph = build_lead_qualification_graph(extractor)
+    graph = build_lead_qualification_graph(extractor, responder)
 
     result = graph.invoke(state)
 
@@ -139,6 +152,7 @@ def test_qualified_lead_workflow(
 
 def test_unqualified_lead_workflow(
     extractor: Mock,
+    responder: Mock,
     state: AgentState,
 ) -> None:
 
@@ -160,7 +174,7 @@ def test_unqualified_lead_workflow(
         )
     ]
 
-    graph = build_lead_qualification_graph(extractor)
+    graph = build_lead_qualification_graph(extractor, responder)
 
     result = graph.invoke(state)
 
@@ -182,6 +196,7 @@ def test_unqualified_lead_workflow(
 
 def test_preserve_lead_workflow(
     extractor: Mock,
+    responder: Mock,
     state: AgentState,
 ) -> None:
 
@@ -195,7 +210,7 @@ def test_preserve_lead_workflow(
 
     state["messages"] = [HumanMessage(content="Thank you!")]
 
-    graph = build_lead_qualification_graph(extractor)
+    graph = build_lead_qualification_graph(extractor, responder)
 
     result = graph.invoke(state)
 
@@ -208,6 +223,7 @@ def test_preserve_lead_workflow(
 
 def test_extraction_failure_workflow(
     extractor: Mock,
+    responder: Mock,
     state: AgentState,
 ) -> None:
 
@@ -215,7 +231,7 @@ def test_extraction_failure_workflow(
 
     state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
-    graph = build_lead_qualification_graph(extractor)
+    graph = build_lead_qualification_graph(extractor, responder)
 
     with pytest.raises(
         ExtractionError,

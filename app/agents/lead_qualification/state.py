@@ -3,7 +3,10 @@ from typing import Annotated, TypedDict
 from langchain_core.messages import BaseMessage
 from langgraph.graph.message import add_messages
 
-from app.agents.lead_qualification.schemas import LeadExtraction
+from app.agents.lead_qualification.schemas import (
+    LeadExtraction,
+    ResponseContext,
+)
 from app.domain.leads.entities import Lead
 from app.domain.leads.rules import QualificationResult, QualificationRules
 
@@ -14,6 +17,7 @@ class AgentState(TypedDict):
     rules: QualificationRules
     qualification_result: QualificationResult | None
     extracted_information: LeadExtraction | None
+    response_context: ResponseContext | None
 
 
 def create_initial_state(lead: Lead, rules: QualificationRules) -> AgentState:
@@ -23,4 +27,5 @@ def create_initial_state(lead: Lead, rules: QualificationRules) -> AgentState:
         "rules": rules,
         "qualification_result": None,
         "extracted_information": None,
+        "response_context": None,
     }
