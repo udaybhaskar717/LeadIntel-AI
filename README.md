@@ -2,128 +2,118 @@
 
 # LeadIntel AI
 
-### Intelligent conversations. Structured insights. Automated business decisions.
+### Turn customer conversations into actionable business intelligence.
 
-A stateful AI agent workflow that transforms natural customer conversations into structured lead information and business qualification decisions.
+**A portfolio project showcasing custom AI agents, reliable business rules, and full-stack engineering.**
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-Agent_Workflows-1C3C3C)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![AI Agents](https://img.shields.io/badge/AI_AGENTS-LangGraph-6366F1?style=for-the-badge)
+![Backend](https://img.shields.io/badge/BACKEND-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+![Frontend](https://img.shields.io/badge/FRONTEND-React-2563EB?style=for-the-badge&logo=react&logoColor=white)
+![Validation](https://img.shields.io/badge/VALIDATION-Pydantic-E11D48?style=for-the-badge)
 
-**AI workflow engineering · LLM integration · Full-stack development**
+**Have a workflow you'd like to automate?**
 
-[Demo](#product-demo) · [Capabilities](#what-it-demonstrates) · [Architecture](#architecture) · [Run locally](#run-locally) · [Work with me](#work-with-me)
+[Let's connect on GitHub →](https://github.com/udaybhaskar717)
+
+[Explore the demo](#-see-it-in-action) · [Business capabilities](#-built-for-real-business-workflows) · [Architecture](#-how-it-works) · [Run locally](#-run-it-locally) · [Work with me](#-work-with-me)
 
 </div>
 
 ---
 
-## Business problem
+## ✨ The idea
 
-Businesses receive customer enquiries in natural language, but employees often need to manually collect requirements, organize information, ask follow-up questions and determine whether an enquiry meets business criteria.
+Customer enquiries arrive as conversations—not neatly organized database records. Teams often spend valuable time collecting missing details, interpreting changes, and deciding what to do next.
 
-LeadIntel AI demonstrates how a custom AI workflow can automate these steps. Real estate lead qualification is the example use case; the underlying engineering approach can be adapted to other business processes.
+**LeadIntel AI demonstrates a different approach:** an AI-assisted workflow that understands messages, maintains context, structures customer information, and applies explicit qualification rules.
 
-## Product demo
+> **The example:** a real estate assistant collects a customer's property requirements and budget, then reassesses the lead when those requirements change.
+>
+> **The opportunity:** the same engineering approach can be adapted to other enquiry-handling and information-gathering workflows.
 
-<!-- Replace this comment and the following placeholder with your recorded demo. For an animated GIF, use: ![LeadIntel AI demo](docs/media/demo.gif). For a video, upload it to GitHub or a video hosting service and add the resulting URL. -->
+## 🎬 See it in action
 
-**Demo recording — coming soon.** The application can currently be run locally using the instructions below.
+| 💬 Conversation | 🧠 Intelligence | 🎯 Decision |
+| --- | --- | --- |
+| A customer describes what they need in natural language. | The agent extracts and retains structured details across turns. | Business rules assess the lead and explain any mismatch. |
 
-The landing page includes a replayable, scripted product demonstration. The interactive workspace is connected to the FastAPI chat endpoint and is designed to execute the actual agent workflow.
+The landing page includes a **scripted, replayable showcase**. The interactive workspace is connected to the FastAPI chat endpoint and displays the accumulated lead information and qualification result.
 
-### Example conversation
+<details>
+<summary><strong>See an illustrative conversation</strong></summary>
+<br>
 
-| Customer message | Expected qualification |
+| Customer message | Expected result |
 | --- | --- |
-| I want a 3 BHK apartment in Whitefield. | Collecting information |
-| My budget is ₹85 lakhs. | Collecting information |
-| I plan to purchase within two months. | Qualified |
-| Actually, my budget is ₹30 lakhs. | Unqualified |
-| I can increase my budget to ₹70 lakhs. | Qualified |
+| I want a 3 BHK apartment in Whitefield. | 🟡 Collecting information |
+| My budget is ₹85 lakhs. | 🟡 Collecting information |
+| I plan to purchase within two months. | 🟢 Qualified |
+| Actually, my budget is ₹30 lakhs. | 🔴 Unqualified |
+| I can increase my budget to ₹70 lakhs. | 🟢 Qualified again |
 
-*Illustrative scenario using sample business rules. The latest browser integration has been tested with mocked responses; a live browser-to-LLM recording is pending.*
+These are illustrative expectations under the sample business rules. Browser integration and the five-turn workflow have been tested with mocked model responses; live browser-to-LLM validation and a recorded demo are still pending.
 
-## What it demonstrates
+</details>
 
-| Capability | Business value |
+## 💡 Built for real business workflows
+
+| Capability | What it demonstrates |
 | --- | --- |
-| Multi-turn conversation memory | Retain customer requirements across interactions. |
-| Structured LLM extraction | Convert free-form messages into validated data. |
-| Missing-information handling | Ask relevant follow-up questions. |
-| Requirement corrections | Update previously collected information when customers change their minds. |
-| Deterministic qualification | Apply explicit business criteria instead of delegating decisions entirely to an LLM. |
-| Stateful workflow orchestration | Separate processing into focused, maintainable nodes. |
-| API integration | Connect the workflow to a custom application interface. |
-| Responsive user interface | Provide an accessible desktop and mobile demonstration. |
+| 💬 **Context-aware conversations** | Retain customer details across multiple messages. |
+| 🧾 **Structured data extraction** | Transform free-form text into validated information that applications can use. |
+| 🔄 **Corrections and reassessment** | Update requirements and evaluate the latest information. |
+| 🎯 **Deterministic decisions** | Apply explicit business criteria rather than relying on an LLM to make qualification decisions. |
+| 🔍 **Visible lead intelligence** | Show collected fields, completeness, qualification status, and reasons. |
+| 🔌 **API-first integration** | Connect a React experience to a validated FastAPI backend. |
 
-## Architecture
+## 🏗️ How it works
 
 ```mermaid
-flowchart TD
-    UI[React workspace] -->|HTTP POST /api/v1/chat| API[FastAPI]
-    API --> S[ChatService]
-    S --> E[Extract information]
-    E --> U[Update lead]
-    U --> Q[Evaluate qualification]
-    Q --> P[Prepare response context]
-    P --> R[Generate response]
-    R --> S
-    S -->|JSON response| API
-    API --> UI
-    S -. Conversation ID / thread ID .-> M[(In-memory checkpoints)]
-    E -. Structured extraction .-> L[OpenAI API]
-    R -. Pending response generation .-> L
+flowchart LR
+    U[Customer] --> UI[React workspace]
+    UI -->|Chat request| API[FastAPI]
+    API --> E[Extract information]
+    E --> L[Update lead]
+    L --> Q[Apply business rules]
+    Q --> R[Prepare and generate response]
+    R --> API
+    API -->|Response and lead data| UI
+    E -.-> M[OpenAI API]
+    R -.-> M
+    API -.-> S[(In-memory conversation state)]
+
+    classDef interface fill:#312e81,stroke:#818cf8,color:#fff
+    classDef agent fill:#164e63,stroke:#22d3ee,color:#fff
+    classDef decision fill:#064e3b,stroke:#34d399,color:#fff
+    class U,UI interface
+    class API,E,L,R,M,S agent
+    class Q decision
 ```
 
-### Engineering decisions
+- **Language understanding:** structured extraction interprets the customer's latest message in context.
+- **Business logic:** Python rules make the qualification decision independently of the language model.
+- **Conversation memory:** LangGraph uses a conversation ID to maintain state across turns.
+- **Controlled responses:** qualified and unqualified responses are generated deterministically; pending conversations can use the language model.
+- **Server-side credentials:** the OpenAI API key stays in the backend environment, not the browser.
 
-- **LLM for language understanding, Python for decisions:** structured extraction is separated from deterministic qualification rules.
-- **Stateful orchestration:** LangGraph coordinates five focused processing nodes and maintains conversation state using a thread ID.
-- **Validated data contracts:** Pydantic schemas define lead information, extraction results and API requests and responses.
-- **Controlled responses:** terminal qualification messages use deterministic response generation to reduce contradictions between the decision and the customer-facing message.
-- **Separation of concerns:** frontend components, HTTP services, domain rules and agent orchestration have distinct responsibilities.
-- **Server-side credentials:** the OpenAI API key stays in the backend environment, never in the browser.
+## 🧰 Technology stack
 
-## Technology stack
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=flat-square&logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-Agent_Workflows-0F766E?style=flat-square)
+![OpenAI](https://img.shields.io/badge/OpenAI-LLM_Integration-475569?style=flat-square)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-UI-2563EB?style=flat-square&logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-Types-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Styling-0891B2?style=flat-square&logo=tailwindcss&logoColor=white)
+![Pydantic](https://img.shields.io/badge/Pydantic-Validation-E11D48?style=flat-square)
 
-| Layer | Technology |
-| --- | --- |
-| Agent orchestration | LangGraph, LangChain |
-| Language model | OpenAI API |
-| Backend | Python, FastAPI, Pydantic, Uvicorn |
-| Conversation state | LangGraph InMemorySaver |
-| Frontend | React, TypeScript, Vite, Tailwind CSS, Motion |
-| Engineering quality | pytest, Ruff, mypy, ESLint, GitHub Actions |
+**Quality and testing:** pytest · Ruff · mypy · Oxlint · GitHub Actions
 
-## Project structure
+## 🚀 Run it locally
 
-```text
-LeadIntel-AI/
-├── app/
-│   ├── agents/lead_qualification/  # Graph, nodes, state and prompts
-│   ├── api/                       # HTTP endpoints
-│   ├── core/                      # Configuration and runtime
-│   ├── domain/leads/              # Lead entities and business rules
-│   ├── schemas/                   # API contracts
-│   └── services/                  # Conversation service
-├── frontend/
-│   └── src/
-│       ├── components/            # Landing page and workspace UI
-│       ├── pages/                 # Application routes
-│       ├── services/              # API integration
-│       └── types/                 # TypeScript contracts
-├── tests/
-└── pyproject.toml
-```
+**You'll need:** Python 3.12+, [uv](https://docs.astral.sh/uv/), npm, a Node.js version compatible with the project's Vite version, and an OpenAI API key for live conversations.
 
-## Run locally
-
-Prerequisites: Python 3.12, [uv](https://docs.astral.sh/uv/), Node.js compatible with the project's Vite version, npm, and an OpenAI API key for live conversations.
-
-### 1. Clone the repository
+### 1. Get the project
 
 ```bash
 git clone https://github.com/udaybhaskar717/LeadIntel-AI.git
@@ -131,7 +121,7 @@ cd LeadIntel-AI
 uv sync --locked
 ```
 
-### 2. Configure the backend
+### 2. Configure and start the backend
 
 Create a `.env` file in the repository root:
 
@@ -140,19 +130,17 @@ OPENAI_API_KEY=your_api_key_here
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-Never commit this file or expose the API key in screenshots or recordings. Live model calls may incur API charges.
-
-### 3. Start the backend
+Keep the key private and never commit `.env`. Live model calls may incur API charges.
 
 ```bash
 uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-API documentation: http://127.0.0.1:8000/docs
+API documentation: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-### 4. Start the frontend
+### 3. Start the frontend
 
-In a second terminal, from the repository root:
+In a second terminal:
 
 ```bash
 cd frontend
@@ -160,9 +148,13 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite (normally http://localhost:5173). Select **Live Demo** to open the workspace. The development proxy forwards API requests to FastAPI.
+Open the URL printed by Vite (normally [http://localhost:5173](http://localhost:5173)), then select **Live Demo**. Use fictional customer information.
 
-## API example
+The Vite development server proxies `/api` requests to the backend. Production hosting needs its own API routing.
+
+<details>
+<summary><strong>API request and response example</strong></summary>
+<br>
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/v1/chat \
@@ -170,63 +162,92 @@ curl -X POST http://127.0.0.1:8000/api/v1/chat \
   -d '{"message":"I want a 3 BHK apartment in Whitefield."}'
 ```
 
-Example response (illustrative):
+Illustrative response:
 
 ```json
 {
   "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
   "message": "What is your approximate budget?",
-  "qualification_status": "pending"
+  "qualification_status": "pending",
+  "lead_information": {
+    "requirement": "3 BHK apartment",
+    "budget": null,
+    "currency": null,
+    "location": "Whitefield",
+    "timeline_days": null
+  },
+  "missing_fields": ["budget", "currency", "timeline_days"],
+  "qualification_reasons": []
 }
 ```
 
-Send the returned `conversation_id` with subsequent messages to continue the same conversation.
+Send the returned `conversation_id` with the next message to continue the conversation. The response is illustrative; extraction and generated wording may vary.
 
-## Testing and quality checks
+</details>
 
-Backend:
+## 🧪 Testing and evaluation
 
 ```bash
+# Backend, from the repository root
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy app
 uv run pytest
-```
 
-Frontend (from `frontend/`):
-
-```bash
+# Frontend
+cd frontend
 npm run build
 npm run lint
+npm test
 ```
 
-## Project status
+Frontend tests require Node.js 22.6 or newer for built-in TypeScript support. See [frontend/README.md](frontend/README.md) for frontend setup details.
 
-This is an independent engineering portfolio prototype, not a production SaaS offering.
+<details>
+<summary><strong>Evaluation datasets</strong></summary>
+<br>
 
-- Landing page and responsive workspace implemented.
-- Frontend build, lint, mocked integration tests and development proxy verified by the developer.
-- Live browser-to-LLM validation and recorded demo pending.
-- The confirmed API exposes conversation responses and qualification status. Live extracted-field display and a dedicated architecture page are not confirmed complete.
-- Conversation memory is in-process and resets when the backend restarts. Authentication, persistent storage, public hosting and production abuse controls are outside the current scope.
+Generate the validated smoke, full, and regression datasets without calling an LLM:
 
-## Work with me
+```bash
+uv run python -m evaluations.build_datasets
+```
 
-**Looking to automate a business workflow using AI?**
+Load a suite with `evaluations.loader.load_suite("smoke")`, `"full"`, or `"regression"`.
 
-I am available for freelance projects involving:
+</details>
 
-- Custom AI agents and LangGraph workflows
-- Customer enquiry handling and lead qualification
-- Structured information extraction and conversational automation
-- LLM-powered business process automation
-- FastAPI backend development and React integration
-- Agent workflow debugging, testing and evaluation
+## 📌 Project status
 
-I can help translate your business requirements into a focused AI workflow, define the state and decision logic, integrate language models, and build an interactive proof of concept.
+This is an **independent portfolio prototype**, not a production SaaS product.
 
-**G R Uday Kumar Reddy — Data Scientist & AI Engineer**
+- ✅ Landing page, interactive workspace, and API integration implemented.
+- ✅ Lead fields and qualification changes verified with mocked model responses.
+- 🔜 Live browser-to-LLM validation, demo recording, and architecture visualization.
+- ⚠️ Conversation state is held in memory and resets when the backend restarts. Authentication, persistent storage, public hosting, and production abuse controls are outside the current scope.
 
-[GitHub profile](https://github.com/udaybhaskar717)
+## 🤝 Work with me
 
-<!-- Add your preferred freelance profile or professional contact link here before publishing. -->
+### Have a repetitive workflow that could work smarter?
+
+I'm available for freelance projects involving:
+
+- **Custom AI agents** and LangGraph workflows
+- **Customer enquiry handling** and lead qualification
+- **Structured extraction** from natural language
+- **FastAPI and React integration** for AI-powered applications
+- **Agent testing and evaluation** for more dependable workflows
+
+I can help turn a business problem into a focused proof of concept—from defining the workflow and data contracts to building an interactive interface.
+
+**G R Uday Kumar Reddy · Data Scientist & AI Engineer**
+
+➡️ **[Visit my GitHub profile to connect](https://github.com/udaybhaskar717)**
+
+---
+
+<div align="center">
+
+Built to demonstrate thoughtful AI engineering—not just another chatbot.
+
+</div>
