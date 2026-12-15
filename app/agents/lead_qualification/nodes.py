@@ -229,15 +229,41 @@ class LeadQualificationNodes:
         elif status == QualificationStatus.QUALIFIED:
             response = (
                 "Thank you for sharing your requirements. "
-                "Your requirements match our current "
+                "Based on your latest information, "
+                "your requirements meet our initial "
                 "qualification criteria."
             )
 
         elif status == QualificationStatus.UNQUALIFIED:
+            reason_mapping = {
+                "budget_below_minimum": (
+                    "Your current budget is below our minimum qualification criterion."
+                ),
+                "currency_mismatch": (
+                    "Your budget currency does not match our supported currency."
+                ),
+                "unsupported_location": (
+                    "Your preferred location is outside our supported locations."
+                ),
+                "timeline_exceeds_limit": (
+                    "Your purchase timeline is outside "
+                    "our current qualification criteria."
+                ),
+            }
+            explanations = [
+                reason_mapping[reason]
+                for reason in context.qualification.reasons
+                if reason in reason_mapping
+            ]
+            explanation = " ".join(explanations)
             response = (
                 "Thank you for sharing your requirements. "
-                "Unfortunately, your current requirements "
-                "do not match our qualification criteria."
+                "Based on your latest information, "
+                "your requirements do not currently meet "
+                "our initial qualification criteria. "
+                f"{explanation + ' ' if explanation else ''}"
+                "If your requirements change, "
+                "we can reassess your qualification."
             )
 
         else:
@@ -255,6 +281,20 @@ class LeadQualificationNodes:
         if context is None:
             raise ValueError("Response context is missing")
 
+        status = context.qualification.status
+
+        # Deterministic business decision communication
+        if status in (
+            QualificationStatus.QUALIFIED,
+            QualificationStatus.UNQUALIFIED,
+        ):
+            response = self._generate_fallback_response(context)
+
+            return {
+                "messages": [response],
+            }
+
+        # LLM-powered information collection
         if self.responder is None:
             raise ValueError("Lead responder is not configured")
 
@@ -264,10 +304,12 @@ class LeadQualificationNodes:
         except ResponseGenerationError:
             logger.warning(
                 "response_generation_failed",
-                qualification_status=(context.qualification.status.value),
+                qualification_status=status.value,
                 fallback_used=True,
             )
 
             response = self._generate_fallback_response(context)
 
-        return {"messages": [response]}
+        return {
+            "messages": [response],
+        }

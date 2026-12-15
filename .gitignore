@@ -4,6 +4,7 @@ venv/
 __pycache__/
 *.pyc
 
+.coverage
 # Credentials
 .env
 .env.*
@@ -26,3 +27,32 @@ __pycache__/
 *.log
 
 .env.example
+
+
+# Python generated files
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+
+# Environment variables
+.env
+!.env.example
+
+# Testing and coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.pytest_cache/
+
+# Development tools
+.mypy_cache/
+.ruff_cache/
+
+# Local experiments
+experiment*.py
+
+# Operating system
+.DS_Store
