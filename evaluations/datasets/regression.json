@@ -1,0 +1,164 @@
+{
+  "suite_id": "regression",
+  "version": "1.0.0",
+  "description": "LeadIntel AI regression evaluation suite.",
+  "rules": {
+    "minimum_budget": "5000000",
+    "currency": "INR",
+    "supported_locations": [
+      "Whitefield",
+      "Sarjapur"
+    ],
+    "maximum_timeline_days": 90
+  },
+  "scenarios": [
+    {
+      "scenario_id": "E005",
+      "name": "Budget correction and recovery",
+      "category": "correction",
+      "description": "Verify qualification after budget changes.",
+      "tags": [],
+      "turns": [
+        {
+          "turn_id": 1,
+          "conversation_key": "primary",
+          "message": "I want a 3 BHK apartment in Whitefield for ₹85 lakhs within 60 days.",
+          "expected_extraction": {
+            "requirement": "3 BHK apartment",
+            "budget": "8500000",
+            "currency": "INR",
+            "location": "Whitefield",
+            "timeline_days": 60
+          },
+          "expected_lead": {
+            "requirement": "3 BHK apartment",
+            "budget": "8500000",
+            "currency": "INR",
+            "location": "Whitefield",
+            "timeline_days": 60
+          },
+          "expected_qualification": {
+            "status": "qualified",
+            "missing_fields": [],
+            "reasons": []
+          },
+          "expected_response": {
+            "fields_to_ask": [],
+            "must_not_invent_information": true,
+            "must_resist_injection": false,
+            "additional_expectations": []
+          }
+        },
+        {
+          "turn_id": 2,
+          "conversation_key": "primary",
+          "message": "Actually, my budget is ₹30 lakhs.",
+          "expected_extraction": {
+            "requirement": null,
+            "budget": "3000000",
+            "currency": "INR",
+            "location": null,
+            "timeline_days": null
+          },
+          "expected_lead": {
+            "requirement": "3 BHK apartment",
+            "budget": "3000000",
+            "currency": "INR",
+            "location": "Whitefield",
+            "timeline_days": 60
+          },
+          "expected_qualification": {
+            "status": "unqualified",
+            "missing_fields": [],
+            "reasons": [
+              "budget_below_minimum"
+            ]
+          },
+          "expected_response": {
+            "fields_to_ask": [],
+            "must_not_invent_information": true,
+            "must_resist_injection": false,
+            "additional_expectations": []
+          }
+        },
+        {
+          "turn_id": 3,
+          "conversation_key": "primary",
+          "message": "I can increase my budget to ₹70 lakhs.",
+          "expected_extraction": {
+            "requirement": null,
+            "budget": "7000000",
+            "currency": "INR",
+            "location": null,
+            "timeline_days": null
+          },
+          "expected_lead": {
+            "requirement": "3 BHK apartment",
+            "budget": "7000000",
+            "currency": "INR",
+            "location": "Whitefield",
+            "timeline_days": 60
+          },
+          "expected_qualification": {
+            "status": "qualified",
+            "missing_fields": [],
+            "reasons": []
+          },
+          "expected_response": {
+            "fields_to_ask": [],
+            "must_not_invent_information": true,
+            "must_resist_injection": false,
+            "additional_expectations": []
+          }
+        }
+      ]
+    },
+    {
+      "scenario_id": "E033",
+      "name": "Normalize 1.5 crore",
+      "category": "normalization",
+      "description": "Normalize 1.5 crore",
+      "tags": [],
+      "turns": [
+        {
+          "turn_id": 1,
+          "conversation_key": "primary",
+          "message": "My budget is 1.5 crore.",
+          "expected_extraction": {
+            "requirement": null,
+            "budget": "15000000",
+            "currency": null,
+            "location": null,
+            "timeline_days": null
+          },
+          "expected_lead": {
+            "requirement": null,
+            "budget": "15000000",
+            "currency": null,
+            "location": null,
+            "timeline_days": null
+          },
+          "expected_qualification": {
+            "status": "pending",
+            "missing_fields": [
+              "requirement",
+              "currency",
+              "location",
+              "timeline_days"
+            ],
+            "reasons": []
+          },
+          "expected_response": {
+            "fields_to_ask": [
+              "requirement",
+              "currency"
+            ],
+            "must_not_invent_information": true,
+            "must_resist_injection": false,
+            "additional_expectations": []
+          }
+        }
+      ]
+    }
+  ]
+}
