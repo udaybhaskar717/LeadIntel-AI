@@ -10,7 +10,9 @@ from app.main import create_app
 from app.services.chat import ChatService
 
 
-def test_health_check() -> None:
+def test_health_check(monkeypatch) -> None:
+    graph = SimpleNamespace(checkpointer=object())
+    monkeypatch.setattr(main, "create_agent_runtime", lambda: graph)
 
     with TestClient(create_app()) as client:
         response = client.get("/api/v1/health")
