@@ -42,15 +42,9 @@ state = create_initial_state(lead, rules)
 
 
 state["messages"] = [
-    HumanMessage(
-        content="I want a 3 BHK apartment."
-    ),
-    AIMessage(
-        content="What is your preferred location and budget?"
-    ),
-    HumanMessage(
-        content="Whitefield. My budget is ₹85 lakhs."
-    ),
+    HumanMessage(content="I want a 3 BHK apartment."),
+    AIMessage(content="What is your preferred location and budget?"),
+    HumanMessage(content="Whitefield. My budget is ₹85 lakhs."),
 ]
 
 
@@ -68,18 +62,12 @@ print(output)
 
 
 print("\nRESPONSE CONTEXT:")
-print(
-    output["response_context"].model_dump_json(indent=4)
-)
+print(output["response_context"].model_dump_json(indent=4))
 
 
-assert output["response_context"].fields_to_ask == [
-    "timeline_days"
-]
+assert output["response_context"].fields_to_ask == ["timeline_days"]
 
-assert len(
-    output["response_context"].conversation_history
-) == 2
+assert len(output["response_context"].conversation_history) == 2
 
 assert state["response_context"] is None
 

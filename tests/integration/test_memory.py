@@ -541,10 +541,8 @@ def responder() -> Mock:
 
     mock_responder = Mock(spec=LeadResponder)
 
-    mock_responder.generate.side_effect = (
-        lambda context: AIMessage(
-            content="Thank you for sharing your requirements."
-        )
+    mock_responder.generate.side_effect = lambda context: AIMessage(
+        content="Thank you for sharing your requirements."
     )
 
     return mock_responder
@@ -596,11 +594,7 @@ def test_response_context_refreshed_every_turn(
         rules=rules,
     )
 
-    config = {
-        "configurable": {
-            "thread_id": str(uuid4())
-        }
-    }
+    config = {"configurable": {"thread_id": str(uuid4())}}
 
     extractor.extract.side_effect = [
         LeadExtraction(
@@ -633,62 +627,36 @@ def test_response_context_refreshed_every_turn(
 
     first_context = first_result["response_context"]
 
-    assert first_context.lead_information.budget == (
-        Decimal("8500000")
-    )
+    assert first_context.lead_information.budget == (Decimal("8500000"))
 
-    assert first_context.qualification.status == (
-        QualificationStatus.QUALIFIED
-    )
+    assert first_context.qualification.status == (QualificationStatus.QUALIFIED)
 
     # Turn 2
 
     second_result = graph.invoke(
-        {
-            "messages": [
-                HumanMessage(
-                    content=(
-                        "Actually, my budget is ₹30 lakhs."
-                    )
-                )
-            ]
-        },
+        {"messages": [HumanMessage(content=("Actually, my budget is ₹30 lakhs."))]},
         config=config,
     )
 
     second_context = second_result["response_context"]
 
-    assert second_context.lead_information.budget == (
-        Decimal("3000000")
-    )
+    assert second_context.lead_information.budget == (Decimal("3000000"))
 
-    assert second_context.qualification.status == (
-        QualificationStatus.UNQUALIFIED
-    )
+    assert second_context.qualification.status == (QualificationStatus.UNQUALIFIED)
 
-    assert second_context.qualification.reasons == [
-        "budget_below_minimum"
-    ]
+    assert second_context.qualification.reasons == ["budget_below_minimum"]
 
-    assert second_context.lead_information.location == (
-        "Whitefield"
-    )
+    assert second_context.lead_information.location == ("Whitefield")
 
-    assert second_context.current_message == (
-        "Actually, my budget is ₹30 lakhs."
-    )
+    assert second_context.current_message == ("Actually, my budget is ₹30 lakhs.")
 
     assert len(second_context.conversation_history) == 2
 
     # Verify the responder received fresh context.
 
-    first_call_context = (
-        responder.generate.call_args_list[0].args[0]
-    )
+    first_call_context = responder.generate.call_args_list[0].args[0]
 
-    second_call_context = (
-        responder.generate.call_args_list[1].args[0]
-    )
+    second_call_context = responder.generate.call_args_list[1].args[0]
 
     assert first_call_context == first_context
 
@@ -698,13 +666,9 @@ def test_response_context_refreshed_every_turn(
 
     # Ensure the previous context was not mutated.
 
-    assert first_context.lead_information.budget == (
-        Decimal("8500000")
-    )
+    assert first_context.lead_information.budget == (Decimal("8500000"))
 
-    assert first_context.qualification.status == (
-        QualificationStatus.QUALIFIED
-    )
+    assert first_context.qualification.status == (QualificationStatus.QUALIFIED)
 
     # Verify checkpoint restoration.
 
@@ -759,11 +723,7 @@ def test_fallback_response_retained_in_memory(
         rules=rules,
     )
 
-    config = {
-        "configurable": {
-            "thread_id": str(uuid4())
-        }
-    }
+    config = {"configurable": {"thread_id": str(uuid4())}}
 
     extractor.extract.side_effect = [
         LeadExtraction(
@@ -777,24 +737,13 @@ def test_fallback_response_retained_in_memory(
     ]
 
     responder.generate.side_effect = [
-        ResponseGenerationError(
-            "Temporary model failure"
-        ),
-        AIMessage(
-            content=(
-                "When are you planning to purchase "
-                "the property?"
-            )
-        ),
+        ResponseGenerationError("Temporary model failure"),
+        AIMessage(content=("When are you planning to purchase the property?")),
     ]
 
     # Turn 1: response generation fails.
 
-    state["messages"] = [
-        HumanMessage(
-            content="My budget is ₹85 lakhs."
-        )
-    ]
+    state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
     first_result = graph.invoke(
         state,
@@ -815,71 +764,42 @@ def test_fallback_response_retained_in_memory(
 
     first_snapshot = graph.get_state(config)
 
-    assert (
-        first_snapshot.values["messages"][-1].content
-        == fallback_message.content
-    )
+    assert first_snapshot.values["messages"][-1].content == fallback_message.content
 
     # Turn 2: response generation recovers.
 
     second_result = graph.invoke(
-        {
-            "messages": [
-                HumanMessage(
-                    content=(
-                        "3 BHK apartment in Whitefield."
-                    )
-                )
-            ]
-        },
+        {"messages": [HumanMessage(content=("3 BHK apartment in Whitefield."))]},
         config=config,
     )
 
     assert len(second_result["messages"]) == 4
 
-    assert second_result["lead"].budget == Decimal(
-        "8500000"
-    )
+    assert second_result["lead"].budget == Decimal("8500000")
 
-    assert second_result["lead"].requirement == (
-        "3 BHK apartment"
-    )
+    assert second_result["lead"].requirement == ("3 BHK apartment")
 
-    assert second_result["lead"].location == (
-        "Whitefield"
-    )
+    assert second_result["lead"].location == ("Whitefield")
 
-    assert second_result["qualification_result"].status == (
-        QualificationStatus.PENDING
-    )
+    assert second_result["qualification_result"].status == (QualificationStatus.PENDING)
 
     context = second_result["response_context"]
 
-    assert context.fields_to_ask == [
-        "timeline_days"
-    ]
+    assert context.fields_to_ask == ["timeline_days"]
 
     assert len(context.conversation_history) == 2
 
     assert context.conversation_history[1].role == "ai"
 
-    assert (
-        context.conversation_history[1].content
-        == fallback_message.content
-    )
+    assert context.conversation_history[1].content == fallback_message.content
 
     # Verify extraction also received fallback history.
 
-    extraction_messages = (
-        extractor.extract.call_args_list[1].args[0]
-    )
+    extraction_messages = extractor.extract.call_args_list[1].args[0]
 
     assert len(extraction_messages) == 3
 
-    assert (
-        extraction_messages[1].content
-        == fallback_message.content
-    )
+    assert extraction_messages[1].content == fallback_message.content
 
     # Verify normal response generation recovered.
 
@@ -888,5 +808,3 @@ def test_fallback_response_retained_in_memory(
     )
 
     assert responder.generate.call_count == 2
-
-

@@ -61,7 +61,6 @@ for (
     status,
     reasons,
 ) in scenarios:
-
     context = ResponseContext(
         conversation_history=[],
         current_message=customer_message,

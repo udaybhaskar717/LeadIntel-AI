@@ -66,6 +66,7 @@ def state() -> AgentState:
         rules=rules,
     )
 
+
 def complete_extraction(
     budget: Decimal = Decimal("8500000"),
 ) -> LeadExtraction:
@@ -85,11 +86,7 @@ def test_graph_pending_qualification(
     state: AgentState,
 ) -> None:
 
-    state["messages"] = [
-        HumanMessage(
-            content="My budget is ₹85 lakhs."
-        )
-    ]
+    state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
     extractor.extract.return_value = LeadExtraction(
         budget=Decimal("8500000"),
@@ -115,9 +112,7 @@ def test_graph_pending_qualification(
     qualification = result["qualification_result"]
     context = result["response_context"]
 
-    assert qualification.status == (
-        QualificationStatus.PENDING
-    )
+    assert qualification.status == (QualificationStatus.PENDING)
 
     assert qualification.missing_fields == [
         "requirement",
@@ -136,16 +131,11 @@ def test_graph_pending_qualification(
 
     assert len(result["messages"]) == 2
 
-    assert (
-        result["messages"][-1].content
-        == expected_response.content
-    )
+    assert result["messages"][-1].content == expected_response.content
 
     extractor.extract.assert_called_once()
 
-    responder.generate.assert_called_once_with(
-        context
-    )
+    responder.generate.assert_called_once_with(context)
 
 
 @pytest.mark.parametrize(
@@ -172,19 +162,11 @@ def test_graph_completed_qualification(
     state: AgentState,
 ) -> None:
 
-    state["messages"] = [
-        HumanMessage(
-            content="I have shared my requirements."
-        )
-    ]
+    state["messages"] = [HumanMessage(content="I have shared my requirements.")]
 
-    extractor.extract.return_value = complete_extraction(
-        budget=budget
-    )
+    extractor.extract.return_value = complete_extraction(budget=budget)
 
-    expected_response = AIMessage(
-        content="Thank you for sharing your requirements."
-    )
+    expected_response = AIMessage(content="Thank you for sharing your requirements.")
 
     responder.generate.return_value = expected_response
 
@@ -214,14 +196,10 @@ def test_graph_completed_qualification(
 
     assert len(result["messages"]) == 2
 
-    assert (
-        result["messages"][-1].content
-        == expected_response.content
-    )
+    assert result["messages"][-1].content == expected_response.content
 
-    responder.generate.assert_called_once_with(
-        context
-    )
+    responder.generate.assert_called_once_with(context)
+
 
 def test_graph_preserves_existing_information(
     extractor: Mock,
@@ -242,15 +220,11 @@ def test_graph_preserves_existing_information(
 
     original_lead = state["lead"].model_dump()
 
-    state["messages"] = [
-        HumanMessage(content="Thank you.")
-    ]
+    state["messages"] = [HumanMessage(content="Thank you.")]
 
     extractor.extract.return_value = LeadExtraction()
 
-    responder.generate.return_value = AIMessage(
-        content="You are welcome!"
-    )
+    responder.generate.return_value = AIMessage(content="You are welcome!")
 
     graph = build_lead_qualification_graph(
         extractor=extractor,
@@ -261,17 +235,14 @@ def test_graph_preserves_existing_information(
 
     assert result["lead"].model_dump() == original_lead
 
-    assert result["qualification_result"].status == (
-        QualificationStatus.QUALIFIED
-    )
+    assert result["qualification_result"].status == (QualificationStatus.QUALIFIED)
 
     assert result["response_context"].fields_to_ask == []
 
     assert len(result["messages"]) == 2
 
-    assert result["messages"][-1].content == (
-        "You are welcome!"
-    )
+    assert result["messages"][-1].content == ("You are welcome!")
+
 
 def test_graph_extraction_failure(
     extractor: Mock,
@@ -279,15 +250,11 @@ def test_graph_extraction_failure(
     state: AgentState,
 ) -> None:
 
-    state["messages"] = [
-        HumanMessage(content="My budget is ₹85 lakhs.")
-    ]
+    state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
     original_lead = state["lead"].model_dump()
 
-    extractor.extract.side_effect = ExtractionError(
-        "Extraction failed"
-    )
+    extractor.extract.side_effect = ExtractionError("Extraction failed")
 
     graph = build_lead_qualification_graph(
         extractor=extractor,
@@ -298,7 +265,6 @@ def test_graph_extraction_failure(
         ExtractionError,
         match="Extraction failed",
     ):
-
         graph.invoke(state)
 
     assert state["lead"].model_dump() == original_lead
@@ -311,27 +277,22 @@ def test_graph_extraction_failure(
 
     responder.generate.assert_not_called()
 
+
 def test_graph_response_generation_fallback(
     extractor: Mock,
     responder: Mock,
     state: AgentState,
 ) -> None:
 
-    state["messages"] = [
-        HumanMessage(
-            content="My budget is ₹85 lakhs."
-        )
-    ]
+    state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
     extractor.extract.return_value = LeadExtraction(
         budget=Decimal("8500000"),
         currency="INR",
     )
 
-    responder.generate.side_effect = (
-        ResponseGenerationError(
-            "Response model unavailable"
-        )
+    responder.generate.side_effect = ResponseGenerationError(
+        "Response model unavailable"
     )
 
     graph = build_lead_qualification_graph(
@@ -345,9 +306,7 @@ def test_graph_response_generation_fallback(
 
     assert result["lead"].currency == "INR"
 
-    assert result["qualification_result"].status == (
-        QualificationStatus.PENDING
-    )
+    assert result["qualification_result"].status == (QualificationStatus.PENDING)
 
     assert result["response_context"].fields_to_ask == [
         "requirement",
@@ -371,17 +330,15 @@ def test_graph_response_generation_fallback(
     assert response.content.count("?") == 2
 
     responder.generate.assert_called_once()
+
+
 def test_graph_execution_order(
     extractor: Mock,
     responder: Mock,
     state: AgentState,
 ) -> None:
 
-    state["messages"] = [
-        HumanMessage(
-            content="My budget is ₹85 lakhs."
-        )
-    ]
+    state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
     extractor.extract.return_value = LeadExtraction(
         budget=Decimal("8500000"),
@@ -404,11 +361,7 @@ def test_graph_execution_order(
         )
     )
 
-    executed_nodes = [
-        node_name
-        for update in updates
-        for node_name in update
-    ]
+    executed_nodes = [node_name for update in updates for node_name in update]
 
     assert executed_nodes == [
         "extract_information",
@@ -421,5 +374,3 @@ def test_graph_execution_order(
     extractor.extract.assert_called_once()
 
     responder.generate.assert_called_once()
-
-

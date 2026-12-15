@@ -113,7 +113,10 @@ class LeadQualificationNodes:
 
         return {"messages": [AIMessage(content=response)]}
 
-    def prepare_response_context(self,state: AgentState,) -> dict[str, ResponseContext]:
+    def prepare_response_context(
+        self,
+        state: AgentState,
+    ) -> dict[str, ResponseContext]:
         messages = state["messages"]
         lead = state["lead"]
         result = state["qualification_result"]
@@ -139,7 +142,6 @@ class LeadQualificationNodes:
         conversation_history: list[ConversationMessage] = []
 
         for message in messages[:-1]:
-
             if not isinstance(message.content, str):
                 raise ValueError("Expected text conversation history")
 
@@ -201,6 +203,7 @@ class LeadQualificationNodes:
         )
 
         return {"response_context": context}
+
     def _generate_fallback_response(
         self,
         context: ResponseContext,
@@ -209,31 +212,21 @@ class LeadQualificationNodes:
         status = context.qualification.status
 
         if status == QualificationStatus.PENDING:
-
             question_mapping = {
-                "requirement": (
-                    "What type of property are you looking for?"
-                ),
+                "requirement": ("What type of property are you looking for?"),
                 "budget": "What is your budget?",
                 "currency": "Which currency is your budget in?",
                 "location": "Which location do you prefer?",
-                "timeline_days": (
-                    "When are you planning to purchase the property?"
-                ),
+                "timeline_days": ("When are you planning to purchase the property?"),
             }
 
-            questions = [
-                question_mapping[field]
-                for field in context.fields_to_ask
-            ]
+            questions = [question_mapping[field] for field in context.fields_to_ask]
 
             response = (
-                " ".join(questions)
-                or "Could you clarify your property requirements?"
+                " ".join(questions) or "Could you clarify your property requirements?"
             )
 
         elif status == QualificationStatus.QUALIFIED:
-
             response = (
                 "Thank you for sharing your requirements. "
                 "Your requirements match our current "
@@ -241,7 +234,6 @@ class LeadQualificationNodes:
             )
 
         elif status == QualificationStatus.UNQUALIFIED:
-
             response = (
                 "Thank you for sharing your requirements. "
                 "Unfortunately, your current requirements "
@@ -249,9 +241,7 @@ class LeadQualificationNodes:
             )
 
         else:
-            raise ValueError(
-                f"Unsupported qualification status: {status}"
-            )
+            raise ValueError(f"Unsupported qualification status: {status}")
 
         return AIMessage(content=response)
 
@@ -269,21 +259,15 @@ class LeadQualificationNodes:
             raise ValueError("Lead responder is not configured")
 
         try:
-
             response = self.responder.generate(context)
 
         except ResponseGenerationError:
-
             logger.warning(
                 "response_generation_failed",
-                qualification_status=(
-                    context.qualification.status.value
-                ),
+                qualification_status=(context.qualification.status.value),
                 fallback_used=True,
             )
 
-            response = self._generate_fallback_response(
-                context
-            )
+            response = self._generate_fallback_response(context)
 
         return {"messages": [response]}

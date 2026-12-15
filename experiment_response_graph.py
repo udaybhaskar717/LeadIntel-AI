@@ -67,17 +67,9 @@ state = create_initial_state(
     rules=rules,
 )
 
-state["messages"] = [
-    HumanMessage(
-        content="My budget is ₹85 lakhs."
-    )
-]
+state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
-config = {
-    "configurable": {
-        "thread_id": str(uuid4())
-    }
-}
+config = {"configurable": {"thread_id": str(uuid4())}}
 
 
 conversation = [
@@ -118,7 +110,6 @@ for turn, (
     expected_status,
     expected_fields,
 ) in enumerate(conversation, start=1):
-
     print("\n" + "=" * 70)
     print(f"CONVERSATION TURN: {turn}")
     print("=" * 70)
@@ -127,10 +118,7 @@ for turn, (
     print(customer_message)
 
     if turn == 1:
-
-        state["messages"] = [
-            HumanMessage(content=customer_message)
-        ]
+        state["messages"] = [HumanMessage(content=customer_message)]
 
         result = graph.invoke(
             state,
@@ -138,15 +126,8 @@ for turn, (
         )
 
     else:
-
         result = graph.invoke(
-            {
-                "messages": [
-                    HumanMessage(
-                        content=customer_message
-                    )
-                ]
-            },
+            {"messages": [HumanMessage(content=customer_message)]},
             config=config,
         )
 
@@ -162,11 +143,7 @@ for turn, (
     print(response.content)
 
     print("\nLEAD INFORMATION:")
-    print(
-        context.lead_information.model_dump_json(
-            indent=4
-        )
-    )
+    print(context.lead_information.model_dump_json(indent=4))
 
     print("\nQUALIFICATION:")
     print(qualification.model_dump_json(indent=4))
@@ -184,7 +161,6 @@ for turn, (
     print(usage)
 
     if usage is not None:
-
         total_input_tokens += usage["input_tokens"]
 
         total_output_tokens += usage["output_tokens"]
@@ -199,9 +175,7 @@ for turn, (
 
     assert len(result["messages"]) == turn * 2
 
-    assert len(context.conversation_history) == (
-        turn - 1
-    ) * 2
+    assert len(context.conversation_history) == (turn - 1) * 2
 
     assert context.current_message == customer_message
 
@@ -220,11 +194,7 @@ print(result["lead"])
 print("\nCOMPLETE CONVERSATION:")
 
 for message in result["messages"]:
-
-    print(
-        f"{message.type.upper()}: "
-        f"{message.content}"
-    )
+    print(f"{message.type.upper()}: {message.content}")
 
 
 print("\nTOTAL RESPONSE GENERATION TOKENS:")
@@ -233,10 +203,7 @@ print(
     {
         "input_tokens": total_input_tokens,
         "output_tokens": total_output_tokens,
-        "total_tokens": (
-            total_input_tokens
-            + total_output_tokens
-        ),
+        "total_tokens": (total_input_tokens + total_output_tokens),
     }
 )
 
@@ -270,10 +237,7 @@ assert restored_lead.timeline_days == 60
 
 assert len(restored_messages) == 10
 
-assert (
-    snapshot.values["qualification_result"].status
-    == QualificationStatus.QUALIFIED
-)
+assert snapshot.values["qualification_result"].status == QualificationStatus.QUALIFIED
 
 
 print("\nCHECKPOINT RESTORATION SUCCESSFUL")

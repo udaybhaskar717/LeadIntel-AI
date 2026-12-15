@@ -59,6 +59,7 @@ def context() -> ResponseContext:
         ],
     )
 
+
 def test_generate_valid_response(
     model: Mock,
     responder: LeadResponder,
@@ -80,15 +81,14 @@ def test_generate_valid_response(
 
     model.invoke.assert_called_once()
 
+
 def test_generate_constructs_prompt(
     model: Mock,
     responder: LeadResponder,
     context: ResponseContext,
 ) -> None:
 
-    model.invoke.return_value = AIMessage(
-        content="What property are you looking for?"
-    )
+    model.invoke.return_value = AIMessage(content="What property are you looking for?")
 
     responder.generate(context)
 
@@ -100,10 +100,8 @@ def test_generate_constructs_prompt(
 
     assert isinstance(messages[1], HumanMessage)
 
-    assert (
-        messages[0].content
-        == RESPONSE_GENERATION_SYSTEM_PROMPT
-    )
+    assert messages[0].content == RESPONSE_GENERATION_SYSTEM_PROMPT
+
 
 def test_generate_serializes_context(
     model: Mock,
@@ -111,9 +109,7 @@ def test_generate_serializes_context(
     context: ResponseContext,
 ) -> None:
 
-    model.invoke.return_value = AIMessage(
-        content="Which location do you prefer?"
-    )
+    model.invoke.return_value = AIMessage(content="Which location do you prefer?")
 
     responder.generate(context)
 
@@ -123,10 +119,7 @@ def test_generate_serializes_context(
 
     assert payload == context.model_dump(mode="json")
 
-    assert (
-        payload["lead_information"]["budget"]
-        == "8500000"
-    )
+    assert payload["lead_information"]["budget"] == "8500000"
 
     assert payload["qualification"]["status"] == "pending"
 
@@ -135,15 +128,14 @@ def test_generate_serializes_context(
         "location",
     ]
 
+
 def test_generate_handles_model_failure(
     model: Mock,
     responder: LeadResponder,
     context: ResponseContext,
 ) -> None:
 
-    original_error = TimeoutError(
-        "Model request timed out"
-    )
+    original_error = TimeoutError("Model request timed out")
 
     model.invoke.side_effect = original_error
 
@@ -151,10 +143,10 @@ def test_generate_handles_model_failure(
         ResponseGenerationError,
         match="Customer response generation failed",
     ) as exc_info:
-
         responder.generate(context)
 
     assert exc_info.value.__cause__ is original_error
+
 
 @pytest.mark.parametrize(
     "content",
@@ -170,16 +162,14 @@ def test_generate_rejects_empty_response(
     context: ResponseContext,
 ) -> None:
 
-    model.invoke.return_value = AIMessage(
-        content=content
-    )
+    model.invoke.return_value = AIMessage(content=content)
 
     with pytest.raises(
         ResponseGenerationError,
         match="Generated response is empty",
     ):
-
         responder.generate(context)
+
 
 def test_generate_rejects_invalid_message_type(
     model: Mock,
@@ -187,16 +177,14 @@ def test_generate_rejects_invalid_message_type(
     context: ResponseContext,
 ) -> None:
 
-    model.invoke.return_value = HumanMessage(
-        content="Unexpected human message"
-    )
+    model.invoke.return_value = HumanMessage(content="Unexpected human message")
 
     with pytest.raises(
         ResponseGenerationError,
         match="Unexpected response message type",
     ):
-
         responder.generate(context)
+
 
 def test_generate_rejects_non_text_response(
     model: Mock,
@@ -217,7 +205,6 @@ def test_generate_rejects_non_text_response(
         ResponseGenerationError,
         match="Expected a text response",
     ):
-
         responder.generate(context)
 
 
@@ -245,8 +232,8 @@ def test_generate_rejects_tool_calls(
         ResponseGenerationError,
         match="Unexpected tool calls",
     ):
-
         responder.generate(context)
+
 
 def test_generate_rejects_invalid_tool_calls(
     model: Mock,
@@ -271,8 +258,4 @@ def test_generate_rejects_invalid_tool_calls(
         ResponseGenerationError,
         match="Unexpected tool calls",
     ):
-
         responder.generate(context)
-
-
-

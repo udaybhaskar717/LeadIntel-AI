@@ -74,11 +74,7 @@ def state() -> AgentState:
         rules=rules,
     )
 
-    state["messages"] = [
-        HumanMessage(
-            content="My budget is ₹85 lakhs."
-        )
-    ]
+    state["messages"] = [HumanMessage(content="My budget is ₹85 lakhs.")]
 
     state["qualification_result"] = qualify_lead(
         lead=lead,
@@ -86,6 +82,7 @@ def state() -> AgentState:
     )
 
     return state
+
 
 def complete_lead(
     state: AgentState,
@@ -113,9 +110,8 @@ def prepare_context(
     state: AgentState,
 ) -> None:
 
-    state.update(
-        nodes.prepare_response_context(state)
-    )
+    state.update(nodes.prepare_response_context(state))
+
 
 def test_prepare_context_separates_history(
     nodes: LeadQualificationNodes,
@@ -125,9 +121,7 @@ def test_prepare_context_separates_history(
     state["messages"] = [
         HumanMessage(content="Hello"),
         AIMessage(content="How can I help you?"),
-        HumanMessage(
-            content="My budget is ₹85 lakhs."
-        ),
+        HumanMessage(content="My budget is ₹85 lakhs."),
     ]
 
     output = nodes.prepare_response_context(state)
@@ -142,14 +136,9 @@ def test_prepare_context_separates_history(
 
     assert context.conversation_history[1].role == "ai"
 
-    assert (
-        context.current_message
-        == "My budget is ₹85 lakhs."
-    )
+    assert context.current_message == "My budget is ₹85 lakhs."
 
-    assert context.lead_information.budget == Decimal(
-        "8500000"
-    )
+    assert context.lead_information.budget == Decimal("8500000")
 
 
 def test_prepare_context_limits_missing_fields(
@@ -157,9 +146,7 @@ def test_prepare_context_limits_missing_fields(
     state: AgentState,
 ) -> None:
 
-    context = nodes.prepare_response_context(
-        state
-    )["response_context"]
+    context = nodes.prepare_response_context(state)["response_context"]
 
     assert context.qualification.missing_fields == [
         "requirement",
@@ -173,6 +160,7 @@ def test_prepare_context_limits_missing_fields(
     ]
 
     assert len(context.fields_to_ask) == 2
+
 
 @pytest.mark.parametrize(
     ("budget", "expected_status"),
@@ -199,9 +187,7 @@ def test_prepare_context_completed_qualification(
         budget=budget,
     )
 
-    context = nodes.prepare_response_context(
-        state
-    )["response_context"]
+    context = nodes.prepare_response_context(state)["response_context"]
 
     assert context.qualification.status == expected_status
 
@@ -210,13 +196,9 @@ def test_prepare_context_completed_qualification(
     assert context.qualification.missing_fields == []
 
     if expected_status == QualificationStatus.UNQUALIFIED:
-
-        assert context.qualification.reasons == [
-            "budget_below_minimum"
-        ]
+        assert context.qualification.reasons == ["budget_below_minimum"]
 
     else:
-
         assert context.qualification.reasons == []
 
 
@@ -231,8 +213,8 @@ def test_prepare_context_missing_qualification(
         ValueError,
         match="Qualification result is missing",
     ):
-
         nodes.prepare_response_context(state)
+
 
 def test_prepare_context_empty_messages(
     nodes: LeadQualificationNodes,
@@ -245,23 +227,22 @@ def test_prepare_context_empty_messages(
         ValueError,
         match="Conversation messages are missing",
     ):
-
         nodes.prepare_response_context(state)
+
+
 def test_prepare_context_invalid_latest_message(
     nodes: LeadQualificationNodes,
     state: AgentState,
 ) -> None:
 
-    state["messages"] = [
-        AIMessage(content="How can I help you?")
-    ]
+    state["messages"] = [AIMessage(content="How can I help you?")]
 
     with pytest.raises(
         ValueError,
         match="Latest message must be a customer message",
     ):
-
         nodes.prepare_response_context(state)
+
 
 def test_prepare_context_does_not_mutate_state(
     nodes: LeadQualificationNodes,
@@ -272,10 +253,7 @@ def test_prepare_context_does_not_mutate_state(
 
     original_lead = state["lead"].model_dump()
 
-    original_messages = [
-        message.model_dump()
-        for message in state["messages"]
-    ]
+    original_messages = [message.model_dump() for message in state["messages"]]
 
     output = nodes.prepare_response_context(state)
 
@@ -283,16 +261,14 @@ def test_prepare_context_does_not_mutate_state(
 
     assert state["lead"].model_dump() == original_lead
 
-    assert [
-        message.model_dump()
-        for message in state["messages"]
-    ] == original_messages
+    assert [message.model_dump() for message in state["messages"]] == original_messages
 
     assert output["response_context"] is not None
 
     extractor.extract.assert_not_called()
 
     responder.generate.assert_not_called()
+
 
 def test_generate_response_success(
     nodes: LeadQualificationNodes,
@@ -313,15 +289,12 @@ def test_generate_response_success(
 
     output = nodes.generate_response(state)
 
-    assert output["messages"] == [
-        expected_response
-    ]
+    assert output["messages"] == [expected_response]
 
-    responder.generate.assert_called_once_with(
-        state["response_context"]
-    )
+    responder.generate.assert_called_once_with(state["response_context"])
 
     assert len(state["messages"]) == 1
+
 
 def test_generate_response_pending_fallback(
     nodes: LeadQualificationNodes,
@@ -331,11 +304,7 @@ def test_generate_response_pending_fallback(
 
     prepare_context(nodes, state)
 
-    responder.generate.side_effect = (
-        ResponseGenerationError(
-            "OpenAI request failed"
-        )
-    )
+    responder.generate.side_effect = ResponseGenerationError("OpenAI request failed")
 
     output = nodes.generate_response(state)
 
@@ -384,11 +353,7 @@ def test_generate_response_completed_fallback(
 
     prepare_context(nodes, state)
 
-    responder.generate.side_effect = (
-        ResponseGenerationError(
-            "Model unavailable"
-        )
-    )
+    responder.generate.side_effect = ResponseGenerationError("Model unavailable")
 
     output = nodes.generate_response(state)
 
@@ -402,6 +367,7 @@ def test_generate_response_completed_fallback(
 
     assert "available properties" not in response.lower()
 
+
 def test_generate_response_missing_context(
     nodes: LeadQualificationNodes,
     state: AgentState,
@@ -414,10 +380,10 @@ def test_generate_response_missing_context(
         ValueError,
         match="Response context is missing",
     ):
-
         nodes.generate_response(state)
 
     responder.generate.assert_not_called()
+
 
 def test_generate_response_missing_responder(
     extractor: Mock,
@@ -435,8 +401,9 @@ def test_generate_response_missing_responder(
         ValueError,
         match="Lead responder is not configured",
     ):
-
         unconfigured_nodes.generate_response(state)
+
+
 def test_generate_response_propagates_unexpected_error(
     nodes: LeadQualificationNodes,
     state: AgentState,
@@ -445,15 +412,10 @@ def test_generate_response_propagates_unexpected_error(
 
     prepare_context(nodes, state)
 
-    responder.generate.side_effect = TypeError(
-        "Unexpected programming error"
-    )
+    responder.generate.side_effect = TypeError("Unexpected programming error")
 
     with pytest.raises(
         TypeError,
         match="Unexpected programming error",
     ):
-
         nodes.generate_response(state)
-
-
